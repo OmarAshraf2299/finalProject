@@ -1,200 +1,76 @@
 "use client"
 
-import MYinput from '@/app/_components/MYinput'
-import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import React from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import React, { useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
-import { signupDataType, signupSchema } from './signup.schema'
-import { toast } from 'sonner'
-import { useRouter } from 'next/navigation'
+import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { API_BASE } from "@/lib/api"
+import { signupDataType, signupSchema } from "./signup.schema"
+import FormField from "../FormField"
 
-
-
-
-
-
-export default function Page() {
-
+export default function SignupPage() {
   const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
 
-
-  const form = useForm({
-    defaultValues : {
-      name : "",
-      email : "",
-      password : "",
-      rePassword : "",
-      phone : ""
-    },
-    resolver : zodResolver(signupSchema)
+  const form = useForm<signupDataType>({
+    defaultValues: { name: "", email: "", password: "", rePassword: "", phone: "" },
+    resolver: zodResolver(signupSchema),
   })
 
-  async function handelSignUp(values : signupDataType){
-    console.log(values);
-
-    const res = await   fetch ("https://ecommerce.routemisr.com/api/v1/auth/signup",{ 
-      body :JSON.stringify(values),
-      method : "POST",
-      headers : {
-        "Content-Type" : "application/json"
+  async function handleSignUp(values: signupDataType) {
+    setIsLoading(true)
+    try {
+      const res = await fetch(`${API_BASE}/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      })
+      const data = await res.json()
+      if (res.ok) {
+        toast.success("Account created! Please sign in.", { position: "top-center", richColors: true })
+        router.push("/login")
+      } else {
+        toast.error(data.message || data.errors?.msg || "Sign up failed", { position: "top-center", richColors: true })
       }
-    })
-    const finalRes = await res.json()
-    console.log(finalRes ,"finalRes");
-
-    if(
-      res.ok
-    ){
-      toast.success("Sign Up Success" ,{
-        position : "top-center",
-        richColors : true
-      })
-
-      router.push("/auth/login")
-
-
-
-    }else{
-      toast.error(finalRes.message || "Sign Up Failed" ,{
-        position : "top-center",
-        richColors : true
-      })
+    } catch {
+      toast.error("Something went wrong, please try again", { position: "top-center", richColors: true })
+    } finally {
+      setIsLoading(false)
     }
-
-
   }
 
-  return <>
-  
-  <div className='bg-amber-50 p-3 w-10/12 mx-auto'>
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-gray-900">Create an Account</h1>
+      <p className="mt-1 text-sm text-gray-500">Start shopping fresh in under a minute</p>
 
-  <h1 className='text-2xl my-3'>Sign Up Page</h1>
+      <form onSubmit={form.handleSubmit(handleSignUp)} className="mt-8 space-y-4" noValidate>
+        <FormField control={form.control} name="name" label="Full Name" placeholder="Your name" autoComplete="name" />
+        <FormField control={form.control} name="email" label="Email" placeholder="you@example.com" type="email" autoComplete="email" />
+        <FormField control={form.control} name="phone" label="Phone" placeholder="01012345678" type="tel" autoComplete="tel" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField control={form.control} name="password" label="Password" placeholder="Create a password" type="password" autoComplete="new-password" />
+          <FormField control={form.control} name="rePassword" label="Confirm Password" placeholder="Repeat password" type="password" autoComplete="new-password" />
+        </div>
+        <p className="text-xs text-gray-500">
+          At least 8 characters, with an upper-case letter, a lower-case letter, a number and a symbol.
+        </p>
+        <Button type="submit" className="h-11 w-full text-base" disabled={isLoading}>
+          {isLoading && <Loader2 className="animate-spin" />}
+          {isLoading ? "Creating account..." : "Create Account"}
+        </Button>
+      </form>
 
-  <form action="" onSubmit={ form.handleSubmit (handelSignUp)}>
-
-
-
-<Controller
-  name="name"
-  control={form.control}
-  render={({ field, fieldState }) => (
-    <Field data-invalid={fieldState.invalid}>
-      <FieldLabel htmlFor={field.name}>Name</FieldLabel>
-      <Input
-        {...field}
-        id={field.name}
-        aria-invalid={fieldState.invalid}
-        placeholder="Enter your name"
-        autoComplete="off"
-      />
-    
-      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-    </Field>
-  )}
-/>
-<Controller
-  name="email"
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={field.name}>Email</FieldLabel>
-          <Input
-            {...field}
-            id={field.name}
-            aria-invalid={fieldState.invalid}
-            placeholder="Enter your email"
-            autoComplete="off"
-          />
-        
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-        </Field>
-  )}
-/>
-<Controller
-name="password"
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={field.name}>Password</FieldLabel>
-          <Input
-            {...field}
-            id={field.name}
-            aria-invalid={fieldState.invalid}
-            placeholder="Enter your password"
-            autoComplete="off"
-            type='password'
-          />
-        
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-        </Field>
-  )}
-/>
-<Controller
-  name="rePassword"
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={field.name}>Re-enter Password</FieldLabel>
-          <Input
-            {...field}
-            id={field.name}
-            aria-invalid={fieldState.invalid}
-            placeholder="Re-enter your password"
-            autoComplete="off"
-            type='password'
-
-          />
-        
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-        </Field>
-  )}
-/>
-<Controller
-  name="phone"
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={field.name}>Phone</FieldLabel>
-          <Input
-            {...field}
-            id={field.name}
-            aria-invalid={fieldState.invalid}
-            placeholder="Enter your phone number"
-            autoComplete="off"
-            type='tel'
-
-          />
-        
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-        </Field>
-  )}
-/>
-
-
-
-
-<Button className='w-full my-2 cursor-pointer text-xl'>Sign Up</Button>
-
-
-
-
-
-  </form>
-
-
-
-
-  </div>
-  
-  
-  
-  
-  
-  
-  
-  </>
+      <p className="mt-6 text-center text-sm text-gray-600">
+        Already have an account?{" "}
+        <Link href="/login" className="font-semibold text-green-600 hover:underline">
+          Sign in
+        </Link>
+      </p>
+    </>
+  )
 }

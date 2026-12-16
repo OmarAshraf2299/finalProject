@@ -1,25 +1,10 @@
-import React from 'react'
-import { Circles } from 'react-loader-spinner'
+import { Loader2 } from "lucide-react"
 
-export default function loading() {
+export default function Loading() {
   return (
-    <div className='bg-gray-500 h-screen flex items-center justify-center'>
-
-
-<Circles
-height="80"
-width="80"
-color="#4fa94d"
-ariaLabel="circles-loading"
-wrapperStyle={{}}
-wrapperClass=""
-visible={true}
-/>
-
-
-
-
-
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-green-600">
+      <Loader2 className="h-10 w-10 animate-spin" />
+      <p className="text-sm text-gray-500">Loading...</p>
     </div>
-    )
+  )
 }

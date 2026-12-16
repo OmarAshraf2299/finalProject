@@ -1,160 +1,83 @@
 "use client"
 
-import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import React, { useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import React, { Suspense, useState } from "react"
+import Link from "next/link"
+import { useSearchParams } from "next/navigation"
+import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { signIn } from "next-auth/react"
-import { loginDataType, loginSchema } from './login.schema'
-import { toast } from 'sonner'
+import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { loginDataType, loginSchema } from "./login.schema"
+import FormField from "../FormField"
 
-
-
-
-
-
-export default function Page() {
+function LoginForm() {
   const [isLoading, setIsLoading] = useState(false)
+  const searchParams = useSearchParams()
+  // Only follow same-site paths, never an absolute URL from the query string.
+  const callback = searchParams.get("callbackUrl")
+  const callbackUrl = callback?.startsWith("/") && !callback.startsWith("//") ? callback : "/"
 
-  const form = useForm({
-    defaultValues : {
-     
-      email : "",
-      password : ""
-     
-    },
-    resolver : zodResolver(loginSchema)
+  const form = useForm<loginDataType>({
+    defaultValues: { email: "", password: "" },
+    resolver: zodResolver(loginSchema),
   })
 
-  async function handelLogin(values : loginDataType){
-    console.log(values ,"values");
-    
+  async function handleLogin(values: loginDataType) {
+    setIsLoading(true)
     try {
-      setIsLoading(true)
-      const result = await signIn("credentials" , {  ...values ,   redirect : false })
-      
-      console.log("SignIn result:", result)
-      
-      if (result?.error) {
-        const errorMsg = result.error === "CredentialsSignin" 
-          ? "Invalid email or password" 
-          : result.error
-        toast.error(errorMsg, { position: "top-center", richColors: true })
-        console.error("Login error:", result.error)
-      } else if (result?.ok) {
-        toast.success("Login successful!", { position: "top-center", richColors: true })
-        window.location.href = "/"
-      } else {
-        toast.error("Login failed", { position: "top-center", richColors: true })
+      const result = await signIn("credentials", { ...values, redirect: false })
+      if (result?.ok && !result.error) {
+        toast.success("Welcome back!", { position: "top-center", richColors: true })
+        // Full reload so the server layout loads this user's cart and wishlist.
+        window.location.href = callbackUrl
+        return
       }
-    } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "An error occurred during login"
-      toast.error(errorMsg, { position: "top-center", richColors: true })
-      console.error("Login exception:", error)
+      const message =
+        !result?.error || result.error === "CredentialsSignin" ? "Invalid email or password" : result.error
+      toast.error(message, { position: "top-center", richColors: true })
+    } catch {
+      toast.error("Something went wrong, please try again", { position: "top-center", richColors: true })
     } finally {
       setIsLoading(false)
     }
   }
 
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-gray-900">Welcome Back</h1>
+      <p className="mt-1 text-sm text-gray-500">Sign in to continue shopping</p>
 
+      <form onSubmit={form.handleSubmit(handleLogin)} className="mt-8 space-y-5" noValidate>
+        <FormField control={form.control} name="email" label="Email" placeholder="you@example.com" type="email" autoComplete="email" />
+        <div>
+          <FormField control={form.control} name="password" label="Password" placeholder="Enter your password" type="password" autoComplete="current-password" />
+          <Link href="/forgot-password" className="mt-2 inline-block text-sm font-medium text-green-600 hover:underline">
+            Forgot password?
+          </Link>
+        </div>
+        <Button type="submit" className="h-11 w-full text-base" disabled={isLoading}>
+          {isLoading && <Loader2 className="animate-spin" />}
+          {isLoading ? "Signing in..." : "Sign In"}
+        </Button>
+      </form>
 
+      <p className="mt-6 text-center text-sm text-gray-600">
+        New to FreshCart?{" "}
+        <Link href="/signup" className="font-semibold text-green-600 hover:underline">
+          Create an account
+        </Link>
+      </p>
+    </>
+  )
+}
 
-
-
-
-    // const loginOk = await loginUpAction(values)
-
-    // if(loginOk){
-    //   toast.success("Login Success" ,{
-    //     position : "top-center",
-    //     richColors : true
-    //   })
-
-    //   router.push("/")
-
-
-
-    // }else{
-    //   toast.error("Login Failed" ,{
-    //     position : "top-center",
-    //     richColors : true
-    //   })
-    // }
-
-  return <>
-  
-  <div className='bg-amber-50 p-3 w-10/12 mx-auto'>
-
-  <h1 className='text-2xl my-3'>Login Page</h1>
-
-  <form action="" onSubmit={ form.handleSubmit (handelLogin)} className='w-1/2 mx-auto'>
-
-
-
-
-<Controller
-  name="email"
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={field.name}>Email</FieldLabel>
-          <Input
-            {...field}
-            id={field.name}
-            aria-invalid={fieldState.invalid}
-            placeholder="Enter your email"
-            autoComplete="off"
-          />
-        
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-        </Field>
-  )}
-/>
-<Controller
-name="password"
-      control={form.control}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={field.name}>Password</FieldLabel>
-          <Input
-            {...field}
-            id={field.name}
-            aria-invalid={fieldState.invalid}
-            placeholder="Enter your password"
-            autoComplete="off"
-            type='password'
-          />
-        
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-        </Field>
-  )}
-/>
-
-
-
-
-<Button className='w-full my-2 cursor-pointer text-xl' disabled={isLoading}>
-  {isLoading ? "Logging in..." : "Login Now"}
-</Button>
-
-
-
-
-
-  </form>
-
-
-
-
-  </div>
-  
-  
-  
-  
-  
-  
-  
-  </>
+export default function LoginPage() {
+  // useSearchParams needs a Suspense boundary for static rendering.
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  )
 }

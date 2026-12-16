@@ -1,119 +1,64 @@
 "use client"
 
-// Import Swiper React components
-import { Navigation, Pagination } from 'swiper/modules';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Button } from '@/components/ui/button';
+import Link from "next/link"
+import { Navigation, Pagination } from "swiper/modules"
+import { Swiper, SwiperSlide } from "swiper/react"
+import "swiper/css"
+import "swiper/css/navigation"
+import "swiper/css/pagination"
 
-// Import Swiper styles
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
-
-interface MySliderPropsType{
- listOfImages : string[],
- spaceBetwwen? : number,
- slidesPerView? : number
+interface MySliderPropsType {
+  listOfImages: string[]
+  spaceBetwwen?: number
+  slidesPerView?: number
 }
-export default function MySlider( {listOfImages , spaceBetwwen = 100 , slidesPerView = 3 } : MySliderPropsType) {
+
+export default function MySlider({ listOfImages, spaceBetwwen = 100, slidesPerView = 3 }: MySliderPropsType) {
   return (
-    <div style={{ position: 'relative', width: '100%', height: '400px' }}>
+    <div className="relative h-[400px] w-full">
       <Swiper
         modules={[Navigation, Pagination]}
         spaceBetween={spaceBetwwen}
         slidesPerView={slidesPerView}
-        loop={true}
+        loop
         navigation
-        pagination={{ clickable: true, bulletActiveClass: 'bg-white! opacity-100! w-4! h-4! rounded-full!', renderBullet: function () {
-          return `<span class="swiper-pagination-bullet"></span>`;
-        } }}
-        style={{ height: '100%', width: '100%' }}
+        pagination={{ clickable: true, bulletActiveClass: "bg-white! opacity-100! w-4! h-4! rounded-full!" }}
+        className="h-full w-full"
       >
         {listOfImages.map((image, index) => (
-          <SwiperSlide key={index} style={{ height: '100%', position: 'relative' }}>
+          <SwiperSlide key={index} className="relative h-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="Product" />
-            
-            {/* Overlay Gradient */}
-            <div 
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: 'linear-gradient(90deg, rgba(0, 201, 80, 0.85) 0%, rgba(5, 223, 114, 0.4) 100%)',
-                zIndex: 5,
-              }}
+            <img src={image} className="h-full w-full object-cover" alt="" />
+
+            {/* Overlay gradient: green-500 → green-400 */}
+            <div
+              className="absolute inset-0 z-[5]"
+              style={{ background: "linear-gradient(90deg, rgba(0, 201, 80, 0.85) 0%, rgba(5, 223, 114, 0.4) 100%)" }}
             />
 
-            {/* Content Overlay */}
-            <div 
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '40px 60px',
-                zIndex: 10,
-                color: 'white',
-              }}
-            >
-              {/* Left Content */}
-              <div style={{ maxWidth: '400px' }}>
-                <h1 style={{ fontSize: '36px', fontWeight: 'bold', marginBottom: '12px', lineHeight: '1.2' }}>
-                  Fresh Products Delivered to your Door
-                </h1>
-                <p style={{ fontSize: '14px', marginBottom: '24px', opacity: 0.95 }}>
-                  Go shopping and have a bite
-                </p>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                  <Button 
-                    style={{ 
-                      width: '127px',
-                      height: '44px',
-                      backgroundColor: '#FFFFFF',
-                      color: '#10B981',
-                      border: '2px solid #FFFFFF',
-                      padding: '8px 24px',
-                      borderRadius: '8px',
-                      fontSize: '14px',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      opacity: 1,
-                    }}
+            <div className="absolute inset-0 z-10 flex items-center px-6 py-10 text-white sm:px-[60px]">
+              <div className="max-w-[400px]">
+                <h2 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl">Fresh Products Delivered to your Door</h2>
+                <p className="mb-6 text-sm opacity-95">Go shopping and have a bite</p>
+                <div className="flex gap-3">
+                  <Link
+                    href="/products"
+                    className="flex h-11 items-center rounded-lg border-2 border-white bg-white px-6 text-sm font-semibold text-green-600 transition hover:bg-green-50"
                   >
                     Shop Now
-                  </Button>
-                  <Button 
-                    style={{ 
-                      width: '134px',
-                      height: '44px',
-                      backgroundColor: 'transparent',
-                      color: 'white',
-                      border: '2px solid white',
-                      padding: '8px 24px',
-                      borderRadius: '8px',
-                      fontSize: '14px',
-                      fontWeight: '500',
-                      cursor: 'pointer',
-                      opacity: 1,
-                    }}
+                  </Link>
+                  <Link
+                    href="/products?sort=price"
+                    className="flex h-11 items-center rounded-lg border-2 border-white px-6 text-sm font-medium text-white transition hover:bg-white/10"
                   >
                     View Deals
-                  </Button>
+                  </Link>
                 </div>
               </div>
             </div>
           </SwiperSlide>
         ))}
-
       </Swiper>
     </div>
-  );
-};
-
+  )
+}
