@@ -17,6 +17,9 @@ export interface OrderType {
   paymentMethodType: "cash" | "card"
   isPaid: boolean
   isDelivered: boolean
+  paidAt?: string
+  deliveredAt?: string
+  updatedAt?: string
   shippingAddress?: shippingAddressType["shippingAddress"]
   cartItems: { _id: string; count: number; price: number; product: ProductType }[]
 }

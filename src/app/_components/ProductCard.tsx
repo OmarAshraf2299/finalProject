@@ -53,7 +53,7 @@ export default function ProductCard({ product }: { product: ProductType }) {
       <Price price={product.price} priceAfterDiscount={product.priceAfterDiscount} className="mb-3" />
 
       <div className="mt-auto flex justify-end">
-        <AddToCardBtn productId={product._id} />
+        <AddToCardBtn product={product} />
       </div>
     </div>
   )

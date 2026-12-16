@@ -5,15 +5,14 @@ import { PackageSearch } from "lucide-react"
 import { getCategoryById, getSubcategoriesOfCategory } from "@/services/Categories"
 import { getProducts } from "@/services/product"
 import PageHeader from "../../_components/PageHeader"
-import ProductGrid from "../../_components/ProductGrid"
-import Pagination from "../../_components/Pagination"
+import InfiniteProductGrid from "../../_components/InfiniteProductGrid"
 import EmptyState from "../../_components/EmptyState"
 import SectionTitle from "../../_components/SectionTitle"
 import { cn } from "@/lib/utils"
 
 type Props = {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ sub?: string; page?: string }>
+  searchParams: Promise<{ sub?: string }>
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -23,13 +22,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { id } = await params
-  const { sub, page: pageParam } = await searchParams
-  const page = Math.max(1, Number(pageParam) || 1)
+  const { sub } = await searchParams
 
   const [category, subcategories, result] = await Promise.all([
     getCategoryById(id),
     getSubcategoriesOfCategory(id),
-    getProducts({ category: id, subcategory: sub, page, limit: 20 }),
+    getProducts({ category: id, subcategory: sub, limit: 20 }),
   ])
   if (!category) notFound()
 
@@ -79,12 +77,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         <SectionTitle title={`${category.name} Products`} />
         {products.length > 0 ? (
           <>
-            <ProductGrid products={products} />
-            <Pagination
-              currentPage={result.metadata?.currentPage ?? page}
+            <InfiniteProductGrid
+              key={`${id}-${sub ?? "all"}`}
+              initialProducts={products}
               numberOfPages={result.metadata?.numberOfPages ?? 1}
-              basePath={`/categories/${id}`}
-              params={{ sub }}
+              totalResults={result.results}
+              query={{ category: id, subcategory: sub }}
             />
           </>
         ) : (

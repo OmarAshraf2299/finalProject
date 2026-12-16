@@ -4,6 +4,7 @@ import { Banknote, CreditCard, MapPin, Package } from "lucide-react"
 import { getUserOrders } from "../_actions/orders.actions"
 import PageHeader from "../_components/PageHeader"
 import EmptyState from "../_components/EmptyState"
+import OrderTimeline from "./OrderTimeline"
 import { formatEGP } from "../_components/Price"
 import { cn } from "@/lib/utils"
 
@@ -71,6 +72,10 @@ export default async function OrdersPage() {
                   </div>
                 </header>
 
+                <div className="border-b border-gray-100 px-6 py-4">
+                  <OrderTimeline order={order} compact />
+                </div>
+
                 <ul className="divide-y divide-gray-100 px-6">
                   {order.cartItems.map((item) => (
                     <li key={item._id} className="flex items-center gap-4 py-4">
@@ -103,9 +108,17 @@ export default async function OrdersPage() {
                   ) : (
                     <span />
                   )}
-                  <p className="text-sm">
-                    Total: <span className="text-lg font-bold text-green-600">{formatEGP(order.totalOrderPrice)}</span>
-                  </p>
+                  <div className="flex items-center gap-4">
+                    <p className="text-sm">
+                      Total: <span className="text-lg font-bold text-green-600">{formatEGP(order.totalOrderPrice)}</span>
+                    </p>
+                    <Link
+                      href={`/allorders/${order._id}`}
+                      className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700"
+                    >
+                      Track Order
+                    </Link>
+                  </div>
                 </footer>
               </article>
             ))}

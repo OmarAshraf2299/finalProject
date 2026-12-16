@@ -21,12 +21,12 @@ export default async function proxy(req: NextRequest) {
   return NextResponse.next()
 }
 
+// /cart is public: guests keep a cart in the browser (merged into the account at sign-in).
 export const config = {
   matcher: [
-    "/cart",
     "/wishlist",
     "/checkout",
-    "/allorders",
+    "/allorders/:path*",
     "/profile",
     "/login",
     "/signup",

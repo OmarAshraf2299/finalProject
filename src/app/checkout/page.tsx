@@ -2,7 +2,7 @@
 import React, { useContext, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Banknote, CreditCard, Loader2, Lock, ShoppingCart } from "lucide-react"
 import { toast } from "sonner"
@@ -13,6 +13,7 @@ import { createCashOrder, createCheckoutSession } from "../_actions/orders.actio
 import PageHeader from "../_components/PageHeader"
 import EmptyState from "../_components/EmptyState"
 import { formatEGP } from "../_components/Price"
+import OrderTotals from "../cart/OrderTotals"
 import { checkoutSchema, CheckoutDataType } from "./checkout.schema"
 import { cn } from "@/lib/utils"
 
@@ -23,14 +24,14 @@ const PAYMENT_OPTIONS = [
 
 export default function CheckoutPage() {
   const router = useRouter()
-  const { cartId, cartProducts, totalPriceOfCart, applyCart } = useContext(cartContext)
+  const { cartId, cartProducts, applyCart } = useContext(cartContext)
   const [submitting, setSubmitting] = useState(false)
 
   const form = useForm<CheckoutDataType>({
     defaultValues: { details: "", city: "", phone: "", paymentMethod: "cash" },
     resolver: zodResolver(checkoutSchema),
   })
-  const paymentMethod = form.watch("paymentMethod")
+  const paymentMethod = useWatch({ control: form.control, name: "paymentMethod" })
 
   async function handleCheckout(values: CheckoutDataType) {
     const shippingAddress = {
@@ -160,20 +161,9 @@ export default function CheckoutPage() {
                     </li>
                   ))}
                 </ul>
-                <dl className="mt-5 space-y-3 border-t border-gray-200 pt-4 text-sm">
-                  <div className="flex justify-between">
-                    <dt className="text-gray-600">Subtotal</dt>
-                    <dd className="font-medium">{formatEGP(totalPriceOfCart)}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-600">Shipping</dt>
-                    <dd className="font-medium text-green-600">Free</dd>
-                  </div>
-                  <div className="flex justify-between border-t border-gray-200 pt-3 text-base">
-                    <dt className="font-bold">Total</dt>
-                    <dd className="font-bold text-green-600">{formatEGP(totalPriceOfCart)}</dd>
-                  </div>
-                </dl>
+                <div className="mt-5 border-t border-gray-200 pt-4">
+                  <OrderTotals showItems={false} />
+                </div>
                 <button
                   type="submit"
                   disabled={submitting}
