@@ -1,10 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { Navigation, Pagination } from "swiper/modules"
+import { Autoplay, Pagination } from "swiper/modules"
 import { Swiper, SwiperSlide } from "swiper/react"
 import "swiper/css"
-import "swiper/css/navigation"
 import "swiper/css/pagination"
 
 interface MySliderPropsType {
@@ -17,11 +16,14 @@ export default function MySlider({ listOfImages, spaceBetwwen = 100, slidesPerVi
   return (
     <div className="relative h-[400px] w-full">
       <Swiper
-        modules={[Navigation, Pagination]}
+        modules={[Autoplay, Pagination]}
         spaceBetween={spaceBetwwen}
         slidesPerView={slidesPerView}
         loop
-        navigation
+        // Move to the next slide every 10s; pause while the mouse is over the slider,
+        // and keep autoplaying after the user clicks a dot or swipes.
+        autoplay={{ delay: 10000, pauseOnMouseEnter: true, disableOnInteraction: false }}
+        speed={700}
         pagination={{ clickable: true, bulletActiveClass: "bg-white! opacity-100! w-4! h-4! rounded-full!" }}
         className="h-full w-full"
       >
