@@ -1,161 +1,60 @@
+import Link from "next/link"
+import { Eye } from "lucide-react"
+import { ProductType } from "@/types/product .type"
+import AddToCardBtn from "./AddToCardBtn"
+import WishlistButton from "./WishlistButton"
+import RatingStars from "./RatingStars"
+import Price from "./Price"
 
-import { ProductType } from '@/types/product .type'
-import Link from 'next/link'
-import { CiHeart } from 'react-icons/ci'
-import { FaEye, FaStar } from 'react-icons/fa'
-import ddToCardBtn from './AddToCardBtn';
-import AddToCardBtn from './AddToCardBtn';
-
-interface ProductCardPropsType {
-    product : ProductType
-}
-
-export default function ProductCard({product}: ProductCardPropsType) {
-
-  function addProductToCart(){}
-
-
+export default function ProductCard({ product }: { product: ProductType }) {
+  const discount =
+    product.priceAfterDiscount && product.priceAfterDiscount < product.price
+      ? Math.round(100 - (product.priceAfterDiscount / product.price) * 100)
+      : 0
 
   return (
-    <div style={{
-      width: '275.2px',
-      height: '418px',
-      borderRadius: '8px',
-      border: '1px solid #e5e7eb',
-      opacity: 1,
-      backgroundColor: '#ffffff',
-      display: 'flex',
-      flexDirection: 'column',
-      position: 'relative',
-      padding: '12px'
-    }}>
-      {/* Top Icons */}
-      <div style={{
-        position: 'absolute',
-        top: '12px',
-        right: '12px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '8px',
-        zIndex: 10
-      }}>
-        <div style={{
-          backgroundColor: '#ffffff',
-          cursor: 'pointer',
-          border: '1px solid #e5e7eb',
-          width: '32px',
-          height: '32px',
-          borderRadius: '50%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-        }}>
-          <CiHeart style={{ fontSize: '16px' }} />
-        </div>
-        <Link href={`/product/${product._id}`} style={{
-          backgroundColor: '#ffffff',
-          cursor: 'pointer',
-          border: '1px solid #e5e7eb',
-          width: '32px',
-          height: '32px',
-          borderRadius: '50%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-          textDecoration: 'none',
-          color: 'inherit'
-        }}>
-          <FaEye style={{ fontSize: '14px' }} />
+    <div className="group relative flex min-h-[418px] flex-col rounded-lg border border-gray-200 bg-white p-3 transition-shadow hover:shadow-lg">
+      {discount > 0 && (
+        <span className="absolute left-3 top-3 z-10 rounded-md bg-red-500 px-2 py-0.5 text-xs font-semibold text-white">
+          -{discount}%
+        </span>
+      )}
+
+      <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
+        <WishlistButton productId={product._id} />
+        <Link
+          href={`/product/${product._id}`}
+          aria-label={`View ${product.title}`}
+          className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-sm transition-colors hover:text-green-600"
+        >
+          <Eye className="h-4 w-4" />
         </Link>
       </div>
 
-      {/* Product Image */}
-      <div style={{
-        width: '100%',
-        height: '160px',
-        borderRadius: '6px',
-        overflow: 'hidden',
-        marginBottom: '12px',
-        backgroundColor: '#f3f4f6'
-      }}>
-        <img src={product.imageCover} alt={product.title} style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover'
-        }} />
+      <Link href={`/product/${product._id}`} className="mb-3 block h-40 overflow-hidden rounded-md bg-gray-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={product.imageCover}
+          alt={product.title}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      </Link>
+
+      <p className="mb-2 text-xs text-gray-500">{product.category?.name}</p>
+      <Link href={`/product/${product._id}`}>
+        <h3 className="mb-2 line-clamp-2 text-sm font-semibold text-gray-800 hover:text-green-600">{product.title}</h3>
+      </Link>
+
+      <RatingStars
+        rating={product.ratingsAverage}
+        count={product.ratingsQuantity ?? product.ratingsCount}
+        className="mb-3"
+      />
+      <Price price={product.price} priceAfterDiscount={product.priceAfterDiscount} className="mb-3" />
+
+      <div className="mt-auto flex justify-end">
+        <AddToCardBtn productId={product._id} />
       </div>
-
-      {/* Category */}
-      <p style={{
-        color: '#6b7280',
-        fontSize: '12px',
-        margin: '0 0 8px 0'
-      }}>{product.category.name}</p>
-
-      {/* Title */}
-      <h3 style={{
-        fontSize: '14px',
-        fontWeight: '600',
-        color: '#1f2937',
-        margin: '0 0 8px 0',
-        display: '-webkit-box',
-        WebkitLineClamp: 2,
-        WebkitBoxOrient: 'vertical',
-        overflow: 'hidden'
-      }}>{product.title}</h3>
-
-      {/* Rating */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '6px',
-        marginBottom: '12px',
-        fontSize: '12px'
-      }}>
-        <div style={{ display: 'flex', gap: '2px' }}>
-          {[...Array(5)].map((_, i) => (
-            <FaStar key={i} style={{
-              fontSize: '11px',
-              color: i < Math.floor(product.ratingsAverage) ? '#fbbf24' : '#d1d5db'
-            }} />
-          ))}
-        </div>
-        <span style={{ color: '#6b7280' }}>{Math.floor(product.ratingsAverage || 0)} ({product.ratingsCount || 0})</span>
-      </div>
-
-      {/* Price */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'baseline',
-        gap: '8px',
-        marginBottom: '12px'
-      }}>
-        {product.priceAfterDiscount ? (
-          <>
-            <span style={{
-              fontSize: '16px',
-              fontWeight: 'bold',
-              color: '#10b981'
-            }}>{product.priceAfterDiscount} EGP</span>
-            <span style={{
-              fontSize: '12px',
-              color: '#9ca3af',
-              textDecoration: 'line-through'
-            }}>{product.price} EGP</span>
-          </>
-        ) : (
-          <span style={{
-            fontSize: '16px',
-            fontWeight: 'bold',
-            color: '#1f2937'
-          }}>{product.price} EGP</span>
-        )}
-      </div>
-
-      {/* Add to Cart Button */}
-      <AddToCardBtn productId={product._id} />
     </div>
   )
 }

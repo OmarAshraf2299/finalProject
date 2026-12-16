@@ -1,129 +1,67 @@
 "use server"
 
 import { CartResType } from "@/types/cart.type"
-import { decode } from "next-auth/jwt"
-import { cookies } from "next/headers"
+import { getBackendToken } from "@/lib/session-token"
 
-async function getMyToken() {
-  const myCookies = await cookies()
-  const tokenFromCookies = myCookies.get("next-auth.session-token")
-  
-  if (!tokenFromCookies) return null
-  
-  const myTokenAfterDecoded = await decode({ token: tokenFromCookies.value, secret: process.env.NEXTAUTH_SECRET! })
-  
-  if (!myTokenAfterDecoded) return null
-  
-  return (myTokenAfterDecoded as any).realTokenFromBackend || null // eslint-disable-line @typescript-eslint/no-explicit-any
+const CART_URL = "https://ecommerce.routemisr.com/api/v2/cart"
+
+function emptyCart(message: string, status = "fail"): CartResType {
+  return { cartId: "", message, status, numOfItems: 0, data: { totalCartPrice: 0, products: [] } }
 }
 
-export async function addProductToCart( id : string): Promise<CartResType> {
-
-console.log("add to cart")    
-    const token = await getMyToken()
-
-    if (!token) {
-        return { cartId: '', message: 'No token found. Please login first', status: 'fail', numOfItems: 0, data: { totalCartPrice: 0, products: [] } } as CartResType
-    }
-
-        const res = await fetch("https://ecommerce.routemisr.com/api/v2/cart" , { 
-            method : "POST",
-            body : JSON.stringify({ productId : id }),
-
-            headers : {
-
-                "Content-Type" : "application/json",
-                token : token as string
-            }
-    })
-
-    const finalRes = await res.json()
-    console.log(finalRes , "finalRes from addProductToCart");
-
-return finalRes
-
-
-
-}
-
-
-export async  function getUserCart(): Promise<CartResType> {
-    const token = await getMyToken()
-
-
-    const res = await fetch("https://ecommerce.routemisr.com/api/v2/cart",{
-
-headers :{
-        token : token as string
-    }
-
-
-    })
-    const finalRes = await res.json()
-    console.log(finalRes , "finalRes from getUserCart");
-    return finalRes
-    
-}
-
-
-
-export async  function deleteItemFromCart( productId : string): Promise<CartResType> {
-    const token = await getMyToken()
-
-
-    const res = await fetch(`https://ecommerce.routemisr.com/api/v2/cart/${productId}`,{
-
-headers :{
-        token : token as string
+// The API has used both numOfCartItems/numOfItems and cartId/data._id; accept either.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalize(res: any, message?: string): CartResType {
+  if (!res || res.status !== "success") return emptyCart(res?.message || message || "Something went wrong")
+  return {
+    status: "success",
+    message: message ?? res.message ?? "",
+    cartId: res.cartId ?? res.data?._id ?? "",
+    numOfItems: res.numOfCartItems ?? res.numOfItems ?? res.data?.products?.length ?? 0,
+    data: {
+      totalCartPrice: res.data?.totalCartPrice ?? 0,
+      products: res.data?.products ?? [],
     },
-method : "DELETE"
-
-
-    })
-    const finalRes = await res.json()
-    return finalRes
-    
+  }
 }
 
-
-
-
-export async  function UpdateProductCart( id : string , count : number): Promise<CartResType> {
-    const token = await getMyToken()
-    
-    if (!token) {
-        return { cartId: '', message: 'No token found. Please login first', status: 'fail', numOfItems: 0, data: { totalCartPrice: 0, products: [] } } as CartResType
-    }
-
-    const res = await fetch(`https://ecommerce.routemisr.com/api/v2/cart/${id}`,{
-        method : "PUT",
-        body : JSON.stringify({ count }),
-
-headers :{
-    "Content-Type" : "application/json",
-        token : token as string
-    },
-
-
-
-    })
-    const finalRes = await res.json()
-    return finalRes
-    
+async function cartRequest(path: string, init: RequestInit = {}) {
+  const token = await getBackendToken()
+  if (!token) return { status: "fail", message: "Please login first" }
+  const res = await fetch(`${CART_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", token },
+    cache: "no-store",
+  })
+  return res.json().catch(() => ({ status: "fail", message: "Unexpected server response" }))
 }
 
+export async function getUserCart(): Promise<CartResType> {
+  const res = await cartRequest("")
+  // A user with no cart yet gets a 404 "No cart exist" — treat it as an empty cart.
+  if (res.status !== "success") return emptyCart(res.message, "empty")
+  return normalize(res)
+}
+
+export async function addProductToCart(id: string): Promise<CartResType> {
+  const res = await cartRequest("", { method: "POST", body: JSON.stringify({ productId: id }) })
+  if (res.status !== "success") return normalize(res)
+  // The POST response returns un-populated products, so read the cart back.
+  return normalize(await cartRequest(""), res.message)
+}
+
+export async function UpdateProductCart(id: string, count: number): Promise<CartResType> {
+  if (count < 1) return deleteItemFromCart(id)
+  return normalize(await cartRequest(`/${id}`, { method: "PUT", body: JSON.stringify({ count }) }), "Quantity updated")
+}
+
+export async function deleteItemFromCart(productId: string): Promise<CartResType> {
+  return normalize(await cartRequest(`/${productId}`, { method: "DELETE" }), "Item removed from cart")
+}
 
 export async function clearCart(): Promise<CartResType> {
-    const token = await getMyToken()
-
-    const res = await fetch("https://ecommerce.routemisr.com/api/v2/cart", {
-        method: "DELETE",
-        headers: {
-            token: token as string
-        }
-    })
-    
-    const finalRes = await res.json()
-    console.log(finalRes, "finalRes from clearCart")
-    return finalRes
+  const res = await cartRequest("", { method: "DELETE" })
+  return res.message === "success" || res.status === "success"
+    ? emptyCart("Cart cleared", "success")
+    : normalize(res)
 }

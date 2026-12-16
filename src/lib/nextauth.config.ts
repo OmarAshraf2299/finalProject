@@ -1,107 +1,61 @@
 import { NextAuthOptions } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
+import { API_BASE, AUTH_SECRET } from "./api"
 
+type BackendUser = { id: string; name: string; email: string; realTokenFromBackend: string }
 
-export const nextAuthConfig : NextAuthOptions ={
-
-
-    providers : [
-        Credentials({
-            name : "Credentials",
-            credentials : {
-                email : { label : "Email" , type : "text" , placeholder : "Enter your email" },
-                password : { label : "Password" , type : "password" , placeholder : "Enter your password" }
-            },
-            async authorize(credentials) {
-              try {
-                console.log("Attempting login with:", { email: credentials?.email })
-                
-                const res = await fetch("https://ecommerce.routemisr.com/api/v2/auth/login", { 
-                  body: JSON.stringify(credentials),
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json"
-                  }
-                })
-                
-                console.log("API Response status:", res.status)
-                
-                const textResponse = await res.text()
-                console.log("API Response body:", textResponse)
-                
-                if (!res.ok) {
-                  console.error(`Auth API error: ${res.status} ${res.statusText}`, textResponse)
-                  throw new Error(`API error: ${res.status} ${res.statusText} - ${textResponse}`)
-                }
-                
-                const finalRes = JSON.parse(textResponse)
-                console.log("Parsed API Response:", finalRes)
-
-                if (finalRes.message === "success" && finalRes.token && finalRes.user) {
-                  return {
-                    id: finalRes.user._id,
-                    name: finalRes.user.name,
-                    email: finalRes.user.email,
-                    realTokenFromBackend: finalRes.token
-                  } as any // eslint-disable-line @typescript-eslint/no-explicit-any
-                }
-                
-                console.error("Login failed - invalid credentials or API response", finalRes)
-                throw new Error(finalRes.message || "Invalid credentials")
-                
-              } catch (error) {
-                console.error("Auth error:", error)
-                if (error instanceof Error) {
-                  throw new Error(error.message)
-                }
-                throw new Error("Authentication failed")
-              }
-            }
-
+export const nextAuthConfig: NextAuthOptions = {
+  providers: [
+    Credentials({
+      name: "Credentials",
+      credentials: {
+        email: { label: "Email", type: "text" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        const res = await fetch(`${API_BASE}/auth/signin`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: credentials?.email, password: credentials?.password }),
         })
-    ],
+        const data = await res.json()
 
-    callbacks : {
-        jwt(params) {
-          if (params.user) {
-            (params.token as any).realTokenFromBackend = (params.user as any).realTokenFromBackend // eslint-disable-line @typescript-eslint/no-explicit-any
-          }
-          console.log(params, "params from jwt");
-          return params.token
-        },
-
-
-        session(params){
-            console.log(params ,"params from session");
-            
-
-
-
-
-            return params.session
-        
-        
+        if (!res.ok || data.message !== "success" || !data.token) {
+          throw new Error(data.message || "Invalid email or password")
         }
 
+        // The sign-in response has no user id; the orders API needs it, so ask the backend.
+        const verify = await fetch(`${API_BASE}/auth/verifyToken`, { headers: { token: data.token } })
+        const verified = await verify.json().catch(() => null)
 
+        const user: BackendUser = {
+          id: verified?.decoded?.id ?? data.user.email,
+          name: data.user.name,
+          email: data.user.email,
+          realTokenFromBackend: data.token,
+        }
+        return user
+      },
+    }),
+  ],
 
-
+  callbacks: {
+    jwt({ token, user }) {
+      if (user) {
+        const u = user as unknown as BackendUser
+        token.realTokenFromBackend = u.realTokenFromBackend
+        token.userId = u.id
+      }
+      return token
     },
-
-
-
-session : {
-    strategy : "jwt",
-    maxAge : 60 * 60 * 24 * 7 , // 7 days
-},
-
-
-
-    pages : {
-        signIn : "/login"
+    session({ session, token }) {
+      // Expose the user id (not the backend token) to the client.
+      if (session.user) (session.user as { id?: string }).id = token.userId as string
+      return session
     },
+  },
 
-
-    secret : process.env.BETTER_AUTH_SECRET,
-
+  session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 7 },
+  pages: { signIn: "/login" },
+  secret: AUTH_SECRET,
 }

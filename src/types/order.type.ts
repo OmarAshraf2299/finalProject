@@ -1,8 +1,22 @@
+import { ProductType } from "./product .type"
+
 export interface shippingAddressType {
-    shippingAddress:{
-        postalCode : string,
-        city : string,
-        phone : string,
-        details : string
-    }
+  shippingAddress: {
+    city: string
+    phone: string
+    details: string
+    postalCode?: string
+  }
+}
+
+export interface OrderType {
+  _id: string
+  id: number
+  createdAt: string
+  totalOrderPrice: number
+  paymentMethodType: "cash" | "card"
+  isPaid: boolean
+  isDelivered: boolean
+  shippingAddress?: shippingAddressType["shippingAddress"]
+  cartItems: { _id: string; count: number; price: number; product: ProductType }[]
 }
