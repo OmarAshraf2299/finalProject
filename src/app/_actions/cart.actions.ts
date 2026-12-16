@@ -1,6 +1,6 @@
 "use server"
 
-import { CartResType } from "@/types/cart.type"
+import { CartResType, GuestCartLine } from "@/types/cart.type"
 import { getBackendToken } from "@/lib/session-token"
 
 const CART_URL = "https://ecommerce.routemisr.com/api/v2/cart"
@@ -20,6 +20,7 @@ function normalize(res: any, message?: string): CartResType {
     numOfItems: res.numOfCartItems ?? res.numOfItems ?? res.data?.products?.length ?? 0,
     data: {
       totalCartPrice: res.data?.totalCartPrice ?? 0,
+      totalAfterDiscount: res.data?.totalAfterDiscount ?? undefined,
       products: res.data?.products ?? [],
     },
   }
@@ -64,4 +65,48 @@ export async function clearCart(): Promise<CartResType> {
   return res.message === "success" || res.status === "success"
     ? emptyCart("Cart cleared", "success")
     : normalize(res)
+}
+
+export async function applyCoupon(couponName: string): Promise<CartResType> {
+  const code = couponName.trim()
+  if (!code) return emptyCart("Please enter a coupon code")
+  const res = await cartRequest("/applyCoupon", { method: "PUT", body: JSON.stringify({ couponName: code }) })
+  if (res.status !== "success") {
+    return emptyCart(res.message || "Invalid coupon code")
+  }
+  // The coupon response may omit populated products, so read the cart back and keep the discount.
+  const cart = normalize(await cartRequest(""), "Coupon applied")
+  if (cart.status === "success" && cart.data.totalAfterDiscount === undefined) {
+    cart.data.totalAfterDiscount = res.data?.totalAfterDiscount
+  }
+  return cart
+}
+
+/**
+ * Adds a guest's browser cart to the signed-in user's cart.
+ * Quantities are added together for products already in the account cart.
+ */
+export async function mergeGuestCart(lines: GuestCartLine[]): Promise<CartResType & { merged: number }> {
+  // Lines come from the browser: accept only real product ids (they go into a URL path).
+  const valid = lines
+    .filter((l) => /^[a-f0-9]{24}$/.test(l.productId) && Number.isInteger(l.count) && l.count > 0 && l.count <= 99)
+    .slice(0, 50)
+  if (valid.length === 0) return { ...(await getUserCart()), merged: 0 }
+
+  const existing = await getUserCart()
+  const counts = new Map(existing.data.products.map((p) => [p.product._id, p.count]))
+  let merged = 0
+
+  for (const line of valid) {
+    const add = await cartRequest("", { method: "POST", body: JSON.stringify({ productId: line.productId }) })
+    if (add.status !== "success") continue // product removed from the store, etc.
+    const target = (counts.get(line.productId) ?? 0) + line.count
+    if (target > 1) {
+      await cartRequest(`/${line.productId}`, { method: "PUT", body: JSON.stringify({ count: target }) })
+    }
+    merged++
+  }
+
+  const cart = normalize(await cartRequest(""), "")
+  return { ...cart, merged }
 }

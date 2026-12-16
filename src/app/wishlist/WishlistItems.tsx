@@ -59,7 +59,7 @@ export default function WishlistItems({ initialProducts }: { initialProducts: Pr
             </div>
             <Price price={product.price} priceAfterDiscount={product.priceAfterDiscount} className="md:col-span-2" />
             <div className="flex items-center gap-3 md:col-span-4 md:justify-end">
-              <AddToCardBtn productId={product._id} variant="full" className="px-4 py-2.5" />
+              <AddToCardBtn product={product} variant="full" className="px-4 py-2.5" />
               <button
                 onClick={() => remove(product._id)}
                 disabled={removing === product._id}

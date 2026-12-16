@@ -31,7 +31,7 @@ function LoginForm() {
       if (result?.ok && !result.error) {
         toast.success("Welcome back!", { position: "top-center", richColors: true })
         // Full reload so the server layout loads this user's cart and wishlist.
-        window.location.href = callbackUrl
+        window.location.assign(callbackUrl)
         return
       }
       const message =

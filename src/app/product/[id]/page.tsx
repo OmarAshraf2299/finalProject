@@ -15,7 +15,14 @@ type Props = { params: Promise<{ id: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductById((await params).id)
-  return { title: product?.title ?? "Product" }
+  if (!product) return { title: "Product" }
+  const description = product.description.slice(0, 160)
+  return {
+    title: product.title,
+    description,
+    // Link previews show the product photo.
+    openGraph: { title: product.title, description, images: [{ url: product.imageCover, alt: product.title }] },
+  }
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -80,7 +87,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <AddToCardBtn productId={product._id} variant="full" className="flex-1" />
+            <AddToCardBtn product={product} variant="full" className="flex-1" />
             <WishlistButton productId={product._id} withLabel className="flex-1" />
           </div>
 

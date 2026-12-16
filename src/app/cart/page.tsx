@@ -1,30 +1,23 @@
 "use client"
-import React, { useContext, useState } from "react"
+import React, { useState } from "react"
 import Link from "next/link"
-import { Loader2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react"
-import { toast } from "sonner"
-import { cartContext } from "../_context/CartContextProvider"
-import { CartResType } from "@/types/cart.type"
-import { clearCart, deleteItemFromCart, UpdateProductCart } from "../_actions/cart.actions"
+import { Info, Loader2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react"
+import { useCart } from "../_context/CartContextProvider"
 import PageHeader from "../_components/PageHeader"
 import EmptyState from "../_components/EmptyState"
 import { formatEGP } from "../_components/Price"
+import CouponForm from "./CouponForm"
+import OrderTotals from "./OrderTotals"
 
 export default function CartPage() {
-  const { cartProducts, totalPriceOfCart, numberOfCartItems, applyCart } = useContext(cartContext)
+  const { cartProducts, numberOfCartItems, isGuest, updateCount, removeItem, clearAll } = useCart()
   // id of the row being updated, or "all" while clearing
   const [busy, setBusy] = useState<string | null>(null)
 
-  async function run(key: string, action: () => Promise<CartResType>) {
+  async function run(key: string, action: () => Promise<boolean>) {
     setBusy(key)
     try {
-      const res = await action()
-      if (res.status === "success") {
-        applyCart(res)
-        toast.success(res.message || "Cart updated", { position: "top-center", richColors: true })
-      } else {
-        toast.error(res.message || "Could not update cart", { position: "top-center", richColors: true })
-      }
+      await action()
     } finally {
       setBusy(null)
     }
@@ -49,11 +42,24 @@ export default function CartPage() {
         ) : (
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-8">
+              {isGuest && (
+                <p className="mb-4 flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    You&apos;re shopping as a guest. Your cart is saved on this device and moves to your account when you{" "}
+                    <Link href="/login?callbackUrl=/cart" className="font-semibold underline">
+                      sign in
+                    </Link>
+                    .
+                  </span>
+                </p>
+              )}
+
               <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
                 <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
                   <h2 className="font-semibold text-gray-800">Cart Items</h2>
                   <button
-                    onClick={() => run("all", clearCart)}
+                    onClick={() => run("all", clearAll)}
                     disabled={busy !== null}
                     className="flex items-center gap-1 text-sm font-medium text-red-500 hover:text-red-700 disabled:opacity-50"
                   >
@@ -64,7 +70,6 @@ export default function CartPage() {
                 <ul role="list" className="divide-y divide-gray-200">
                   {cartProducts.map((item) => {
                     const id = item.product._id
-                    const rowBusy = busy === id
                     return (
                       <li key={id} className="flex gap-4 px-6 py-5">
                         <Link
@@ -96,19 +101,19 @@ export default function CartPage() {
                                 type="button"
                                 aria-label="Decrease quantity"
                                 disabled={busy !== null}
-                                onClick={() => run(id, () => UpdateProductCart(id, item.count - 1))}
+                                onClick={() => run(id, () => updateCount(id, item.count - 1))}
                                 className="p-2 text-gray-500 hover:text-green-600 disabled:opacity-40"
                               >
                                 <Minus className="h-4 w-4" />
                               </button>
-                              <span className="flex w-10 justify-center text-sm font-semibold text-gray-900">
-                                {rowBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : item.count}
+                              <span className="flex w-10 justify-center text-sm font-semibold text-gray-900" aria-live="polite">
+                                {busy === id ? <Loader2 className="h-4 w-4 animate-spin" /> : item.count}
                               </span>
                               <button
                                 type="button"
                                 aria-label="Increase quantity"
                                 disabled={busy !== null}
-                                onClick={() => run(id, () => UpdateProductCart(id, item.count + 1))}
+                                onClick={() => run(id, () => updateCount(id, item.count + 1))}
                                 className="p-2 text-gray-500 hover:text-green-600 disabled:opacity-40"
                               >
                                 <Plus className="h-4 w-4" />
@@ -117,7 +122,7 @@ export default function CartPage() {
                             <button
                               type="button"
                               disabled={busy !== null}
-                              onClick={() => run(id, () => deleteItemFromCart(id))}
+                              onClick={() => run(id, () => removeItem(id))}
                               className="flex items-center gap-1 text-sm font-medium text-red-500 hover:text-red-700 disabled:opacity-40"
                             >
                               <Trash2 className="h-4 w-4" /> Remove
@@ -137,29 +142,13 @@ export default function CartPage() {
             <aside className="lg:sticky lg:top-24 lg:col-span-4">
               <div className="rounded-xl border border-gray-200 bg-white p-6">
                 <h2 className="mb-4 border-b border-gray-200 pb-4 text-lg font-semibold text-gray-900">Order Summary</h2>
-                <dl className="space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <dt className="text-gray-600">Items</dt>
-                    <dd className="font-medium text-gray-900">{numberOfCartItems}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-600">Subtotal</dt>
-                    <dd className="font-medium text-gray-900">{formatEGP(totalPriceOfCart)}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-600">Shipping</dt>
-                    <dd className="font-medium text-green-600">Free</dd>
-                  </div>
-                  <div className="flex justify-between border-t border-gray-200 pt-4 text-base">
-                    <dt className="font-bold text-gray-900">Total</dt>
-                    <dd className="font-bold text-green-600">{formatEGP(totalPriceOfCart)}</dd>
-                  </div>
-                </dl>
+                <OrderTotals />
+                <CouponForm />
                 <Link
-                  href="/checkout"
+                  href={isGuest ? "/login?callbackUrl=/checkout" : "/checkout"}
                   className="mt-6 block w-full rounded-lg bg-green-600 py-3 text-center text-sm font-semibold text-white hover:bg-green-700"
                 >
-                  Proceed to Checkout
+                  {isGuest ? "Sign in to Checkout" : "Proceed to Checkout"}
                 </Link>
               </div>
             </aside>

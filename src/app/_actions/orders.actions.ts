@@ -48,3 +48,9 @@ export async function getUserOrders(): Promise<OrderType[]> {
   const data = await res.json().catch(() => [])
   return Array.isArray(data) ? data.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : []
 }
+
+/** The API has no single-order endpoint for customers, so look it up in their own orders. */
+export async function getUserOrder(orderId: string): Promise<OrderType | null> {
+  const orders = await getUserOrders()
+  return orders.find((o) => o._id === orderId) ?? null
+}

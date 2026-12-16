@@ -4,8 +4,7 @@ import { PackageSearch, ShoppingBag, X } from "lucide-react"
 import { getProducts } from "@/services/product"
 import { getBrandById, getCategoryById } from "@/services/Categories"
 import PageHeader from "../_components/PageHeader"
-import ProductGrid from "../_components/ProductGrid"
-import Pagination from "../_components/Pagination"
+import InfiniteProductGrid from "../_components/InfiniteProductGrid"
 import EmptyState from "../_components/EmptyState"
 import { cn } from "@/lib/utils"
 
@@ -19,21 +18,14 @@ const SORTS = [
   { value: "-sold", label: "Best Selling" },
 ]
 
-type SearchParams = { q?: string; category?: string; brand?: string; sort?: string; page?: string }
+type SearchParams = { q?: string; category?: string; brand?: string; sort?: string }
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams
-  const page = Math.max(1, Number(params.page) || 1)
 
+  const query = { search: params.q, category: params.category, brand: params.brand, sort: params.sort }
   const [result, category, brand] = await Promise.all([
-    getProducts({
-      page,
-      limit: 20,
-      search: params.q,
-      category: params.category,
-      brand: params.brand,
-      sort: params.sort,
-    }),
+    getProducts({ ...query, limit: 20 }),
     params.category ? getCategoryById(params.category) : null,
     params.brand ? getBrandById(params.brand) : null,
   ])
@@ -41,7 +33,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const products = result.data ?? []
   const hrefWith = (changes: Partial<SearchParams>) => {
     const qs = new URLSearchParams()
-    const merged = { ...params, page: undefined, ...changes }
+    const merged = { ...params, ...changes }
     Object.entries(merged).forEach(([k, v]) => v && qs.set(k, v))
     const s = qs.toString()
     return s ? `/products?${s}` : "/products"
@@ -103,12 +95,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
         {products.length > 0 ? (
           <>
-            <ProductGrid products={products} />
-            <Pagination
-              currentPage={result.metadata?.currentPage ?? page}
+            <InfiniteProductGrid
+              key={JSON.stringify(query)}
+              initialProducts={products}
               numberOfPages={result.metadata?.numberOfPages ?? 1}
-              basePath="/products"
-              params={params}
+              totalResults={result.results}
+              query={query}
             />
           </>
         ) : (

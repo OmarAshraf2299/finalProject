@@ -4,22 +4,20 @@ import { PackageSearch } from "lucide-react"
 import { getBrandById } from "@/services/Categories"
 import { getProducts } from "@/services/product"
 import PageHeader from "../../_components/PageHeader"
-import ProductGrid from "../../_components/ProductGrid"
-import Pagination from "../../_components/Pagination"
+import InfiniteProductGrid from "../../_components/InfiniteProductGrid"
 import EmptyState from "../../_components/EmptyState"
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }
+type Props = { params: Promise<{ id: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const brand = await getBrandById((await params).id)
   return { title: brand?.name ?? "Brand" }
 }
 
-export default async function BrandPage({ params, searchParams }: Props) {
+export default async function BrandPage({ params }: Props) {
   const { id } = await params
-  const page = Math.max(1, Number((await searchParams).page) || 1)
 
-  const [brand, result] = await Promise.all([getBrandById(id), getProducts({ brand: id, page, limit: 20 })])
+  const [brand, result] = await Promise.all([getBrandById(id), getProducts({ brand: id, limit: 20 })])
   if (!brand) notFound()
   const products = result.data ?? []
 
@@ -37,11 +35,12 @@ export default async function BrandPage({ params, searchParams }: Props) {
       <div className="page-container py-8">
         {products.length > 0 ? (
           <>
-            <ProductGrid products={products} />
-            <Pagination
-              currentPage={result.metadata?.currentPage ?? page}
+            <InfiniteProductGrid
+              key={id}
+              initialProducts={products}
               numberOfPages={result.metadata?.numberOfPages ?? 1}
-              basePath={`/brands/${id}`}
+              totalResults={result.results}
+              query={{ brand: id }}
             />
           </>
         ) : (

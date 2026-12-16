@@ -1,34 +1,26 @@
 "use client"
-import React, { useContext, useState } from "react"
+import React, { useState } from "react"
 import { Loader2, Plus, ShoppingCart } from "lucide-react"
-import { toast } from "sonner"
-import { addProductToCart } from "../_actions/cart.actions"
-import { cartContext } from "../_context/CartContextProvider"
+import { useCart } from "../_context/CartContextProvider"
+import { ProductType } from "@/types/product .type"
 import { cn } from "@/lib/utils"
 
 interface AddToCartBtnProps {
-  productId: string
+  product: ProductType
   /** "icon": round + button used on product cards; "full": wide labelled button. */
   variant?: "icon" | "full"
   className?: string
-  onAdded?: () => void
 }
 
-export default function AddToCardBtn({ productId, variant = "icon", className, onAdded }: AddToCartBtnProps) {
-  const { applyCart } = useContext(cartContext)
+/** Works for guests too: their cart is kept in the browser until they sign in. */
+export default function AddToCardBtn({ product, variant = "icon", className }: AddToCartBtnProps) {
+  const { addToCart } = useCart()
   const [loading, setLoading] = useState(false)
 
   async function handleAddToCart() {
     setLoading(true)
     try {
-      const res = await addProductToCart(productId)
-      if (res.status === "success") {
-        applyCart(res)
-        toast.success(res.message || "Added to cart", { position: "top-center", richColors: true })
-        onAdded?.()
-      } else {
-        toast.error(res.message || "Failed to add item to cart", { position: "top-center", richColors: true })
-      }
+      await addToCart(product)
     } finally {
       setLoading(false)
     }
@@ -54,7 +46,7 @@ export default function AddToCardBtn({ productId, variant = "icon", className, o
     <button
       onClick={handleAddToCart}
       disabled={loading}
-      aria-label="Add to cart"
+      aria-label={`Add ${product.title} to cart`}
       className={cn(
         "flex h-12 w-12 items-center justify-center self-end rounded-full bg-green-600 text-white transition-colors hover:bg-green-700 disabled:opacity-70",
         className,
